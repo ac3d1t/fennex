@@ -1,0 +1,73 @@
+name: build
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: setup node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: install deps
+        run: npm install
+
+      - name: build mac
+        run: npx electron-builder --mac --publish never
+
+      - name: upload dmg
+        uses: actions/upload-artifact@v4
+        with:
+          name: fennex-mac
+          path: dist/*.dmg
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: setup node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: install deps
+        run: npm install
+
+      - name: build windows
+        run: npx electron-builder --win --publish never
+
+      - name: upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: fennex-windows
+          path: dist/*.exe
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: setup node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: install deps
+        run: npm install
+
+      - name: build linux
+        run: npx electron-builder --linux --publish never
+
+      - name: upload appimage
+        uses: actions/upload-artifact@v4
+        with:
+          name: fennex-linux
+          path: dist/*.AppImage
