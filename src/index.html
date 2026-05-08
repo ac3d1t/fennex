@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>fennex</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --bg: #1a1a1a;
+      --fg: #e5e5e5;
+      --fg-muted: #777;
+      --border: #2a2a2a;
+      --accent: #007aff;
+      --sidebar-w: 260px;
+      --toolbar-h: 52px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    /* ── layout ── */
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      flex-shrink: 0;
+      height: var(--toolbar-h);
+      user-select: none;
+    }
+
+    .main {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ── sidebar ── */
+    #sidebar {
+      width: var(--sidebar-w);
+      background: var(--bg);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+      transition: transform 0.2s ease;
+    }
+
+    .sidebar-section {
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-section:last-child { border-bottom: none; }
+
+    .sidebar-title {
+      padding: 6px 12px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+    }
+
+    .tab-item {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      padding: 8px 12px;
+      padding-right: 32px;
+      border: none;
+      background: transparent;
+      border-left: 2px solid transparent;
+      color: var(--fg-muted);
+      cursor: pointer;
+      text-align: left;
+      font-size: 12px;
+      font-family: inherit;
+      position: relative;
+      transition: none;
+    }
+
+    .tab-item:hover, .tab-item:active { background: var(--border); color: var(--fg); }
+    .tab-item.active { background: var(--border); border-left-color: var(--accent); color: var(--fg); }
+
+    .tab-title {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tab-close {
+      position: absolute;
+      right: 8px;
+      background: none;
+      border: none;
+      color: var(--fg-muted);
+      cursor: pointer;
+      padding: 4px 6px;
+      font-size: 14px;
+      line-height: 1;
+      display: none;
+    }
+
+    .tab-item:hover .tab-close,
+    .tab-item.active .tab-close { display: block; }
+
+    /* always show close on mobile */
+    @media (max-width: 767px) {
+      .tab-close { display: block !important; }
+    }
+
+    .new-tab-btn {
+      display: block;
+      width: calc(100% - 16px);
+      margin: 6px 8px;
+      padding: 8px 12px;
+      background: transparent;
+      border: 1px dashed var(--border);
+      color: var(--fg-muted);
+      cursor: pointer;
+      font-size: 12px;
+      font-family: inherit;
+      text-align: left;
+    }
+
+    .new-tab-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── content ── */
+    #content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    #webviewContainer {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    webview {
+      flex: 1;
+      border: none;
+      width: 100%;
+    }
+
+    /* ── blank page ── */
+    #mainView {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      text-align: center;
+      padding: 32px 24px;
+    }
+
+    #mainView h1 {
+      font-size: 2rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    #mainView p {
+      color: var(--fg-muted);
+      max-width: 340px;
+      font-size: 13px;
+    }
+
+    #externalNote {
+      display: none;
+      margin-top: 8px;
+      color: var(--fg-muted);
+      font-size: 12px;
+    }
+
+    /* ── panels ── */
+    .panel {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+
+    .panel.active { display: flex; }
+
+    .panel-item {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .panel-item:hover, .panel-item:active { background: var(--border); }
+
+    .panel-item-title { font-weight: 500; margin-bottom: 2px; }
+    .panel-item-meta { font-size: 11px; color: var(--fg-muted); }
+
+    .empty-state { padding: 16px; color: var(--fg-muted); }
+
+    .settings-row {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .settings-row:last-child { border-bottom: none; }
+    .settings-label { font-weight: 500; }
+
+    /* ── buttons ── */
+    .btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--fg);
+      padding: 6px 12px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      font-family: inherit;
+      flex-shrink: 0;
+      min-width: 32px;
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn:hover { background: var(--border); }
+    .btn:active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* sidebar toggle — mobile only */
+    #sidebarToggle { display: none; }
+
+    /* ── address bar ── */
+    .address-bar {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--fg);
+      padding: 8px 10px;
+      font-size: 12px;
+      font-family: system-ui, monospace;
+      min-width: 0;
+      height: 36px;
+    }
+
+    .address-bar:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+
+    /* ── select ── */
+    select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--fg);
+      padding: 6px 8px;
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    select:focus { outline: none; border-color: var(--accent); }
+
+    /* ── context menu ── */
+    .context-menu {
+      display: none;
+      position: fixed;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      z-index: 10000;
+      min-width: 160px;
+    }
+
+    .context-menu.active { display: block; }
+
+    .context-item {
+      padding: 8px 14px;
+      cursor: pointer;
+      font-size: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .context-item:last-child { border-bottom: none; }
+    .context-item:hover { background: var(--border); }
+
+    /* ── modal ── */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      padding: 24px;
+    }
+
+    .modal.active { display: flex; }
+
+    .modal-content {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 24px;
+      max-width: 480px;
+      width: 100%;
+    }
+
+    .modal-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 12px; }
+    .modal-text { color: var(--fg-muted); margin-bottom: 20px; line-height: 1.6; }
+
+    .modal-buttons { display: flex; gap: 10px; justify-content: flex-end; }
+
+    .modal-btn {
+      padding: 8px 16px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--fg);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      font-family: inherit;
+    }
+
+    .modal-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .modal-btn:hover { opacity: 0.85; }
+
+    /* ── mobile overrides ── */
+    @media (max-width: 767px) {
+      #sidebarToggle { display: flex; }
+
+      #sidebar {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        z-index: 100;
+        transform: translateX(-100%);
+        box-shadow: 4px 0 24px rgba(0,0,0,0.5);
+      }
+
+      #sidebar.open { transform: translateX(0); }
+
+      .toolbar { gap: 4px; padding: 8px; }
+
+      .address-bar { font-size: 14px; } /* bigger tap target */
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="toolbar">
+      <button class="btn" id="sidebarToggle" title="tabs">☰</button>
+      <button class="btn" id="backBtn" title="back">←</button>
+      <button class="btn" id="forwardBtn" title="forward">→</button>
+      <button class="btn" id="reloadBtn" title="reload">⟳</button>
+      <input type="text" class="address-bar" id="addressBar" placeholder="search or type url" autocorrect="off" autocapitalize="none" spellcheck="false">
+      <button class="btn" id="historyBtn" title="history">⏱</button>
+      <button class="btn" id="settingsBtn" title="settings">⚙</button>
+    </div>
+
+    <div class="context-menu" id="contextMenu">
+      <div class="context-item" id="contextOpen">open link</div>
+    </div>
+
+    <div class="main">
+      <div id="sidebar">
+        <div class="sidebar-section">
+          <div class="sidebar-title">tabs</div>
+          <div id="tabsList"></div>
+          <button class="new-tab-btn">+ new tab</button>
+        </div>
+      </div>
+
+      <div id="content">
+        <div id="mainView">
+          <h1>fennex</h1>
+          <p>unfathomably fast. no cruft. just results.</p>
+          <span id="externalNote"></span>
+        </div>
+
+        <div id="webviewContainer" style="display:none; flex:1; flex-direction:column;">
+          <webview id="webview" style="flex:1; border:none;"></webview>
+        </div>
+
+        <div id="historyPanel" class="panel"></div>
+        <div id="settingsPanel" class="panel"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="defaultBrowserModal">
+    <div class="modal-content">
+      <div class="modal-title">set as default browser?</div>
+      <div class="modal-text">fennex can handle http and https links system-wide.</div>
+      <div class="modal-buttons">
+        <button class="modal-btn" id="declineDefaultBrowser">not now</button>
+        <button class="modal-btn primary" id="acceptDefaultBrowser">set as default</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

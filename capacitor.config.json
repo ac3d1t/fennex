@@ -1,0 +1,14 @@
+{
+  "appId": "it.ac3d.fennex",
+  "appName": "fennex",
+  "webDir": "src",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "StatusBar": {
+      "style": "Dark",
+      "backgroundColor": "#1a1a1a"
+    }
+  }
+}

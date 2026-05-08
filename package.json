@@ -1,0 +1,25 @@
+{
+  "name": "fennex",
+  "version": "1.0.0",
+  "description": "unfathomably fast browser",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "cap:sync": "npx cap sync",
+    "cap:ios": "npx cap open ios",
+    "cap:android": "npx cap open android"
+  },
+  "keywords": [],
+  "author": "ac3d1t",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^41.4.0"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/browser": "^6.0.0",
+    "@capacitor/haptics": "^6.0.0",
+    "@capacitor/status-bar": "^6.0.0"
+  }
+}
